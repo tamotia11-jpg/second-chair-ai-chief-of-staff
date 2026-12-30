@@ -57,11 +57,13 @@ test("homepage covers the multi-function AI workforce and long-term managed serv
   assert.match(source, /one managed relationship/i);
 });
 
-test("marketing styles follow the device theme and reduced motion settings", async () => {
+test("marketing styles stay light and respect reduced motion", async () => {
   const css = await (await fetch(origin + "/marketing.css")).text();
   assert.match(css, /--paper:\s*#f3f7f1/i);
-  assert.match(css, /prefers-color-scheme:\s*dark/);
-  assert.match(css, /--paper:\s*#171e1a/i);
+  assert.match(css, /color-scheme:\s*only light/);
+  assert.doesNotMatch(css, /prefers-color-scheme/);
+  assert.match(css, /prefers-reduced-motion:\s*no-preference/);
+  assert.match(css, /\.button\[href="\/contact"\]:focus-visible > svg/);
   assert.match(css, /prefers-reduced-motion:\s*reduce/);
   assert.match(css, /font-family:\s*Schibsted/);
   assert.match(css, /:focus-visible/);

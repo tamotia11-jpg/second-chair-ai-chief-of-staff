@@ -120,6 +120,7 @@ function page({ title, description, pathname, heading, lede, content, article = 
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
     <meta name="description" content="${safeDescription}">
+    <meta name="color-scheme" content="only light">
     <meta name="theme-color" content="#f3f7f1">
     <link rel="canonical" href="${canonical}">
     <meta property="og:type" content="${article ? "article" : "website"}">
