@@ -1,180 +1,765 @@
-import { useEffect, useState } from "react";
-
-import "@/app.css";
-import { PilotConversation } from "@/components/pilot-conversation";
-import { Accordion, AccordionContent, AccordionItem, AccordionTrigger } from "@/components/ui/accordion";
-import { Button } from "@/components/ui/button";
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
-import { Separator } from "@/components/ui/separator";
-import { Sheet, SheetContent, SheetDescription, SheetHeader, SheetTitle, SheetTrigger } from "@/components/ui/sheet";
-
-const navigation = [
-  ["What we do", "/what-we-do"],
-  ["How it works", "/how-it-works"],
-  ["AI workforce", "/ai-workforce"],
-  ["Control", "/control"],
-];
-
-const capabilities = [
-  { title: "Executive operations", copy: "Inbox triage, meeting preparation, research, coordination, reminders, and the administrative work that crowds out leadership." },
-  { title: "Sales", copy: "Lead research, qualification, follow-up preparation, CRM upkeep, proposal support, and clearer pipeline momentum." },
-  { title: "Customer retention", copy: "Account monitoring, churn signals, re-engagement opportunities, customer follow-up, and consistent relationship context." },
-  { title: "Marketing", copy: "Campaign assistance, content operations, segmentation, performance analysis, and launch coordination across the team." },
-  { title: "Customer support", copy: "Request classification, context retrieval, response preparation, escalation, and support operations with clear ownership." },
-  { title: "Finance operations", copy: "Reporting preparation, document organisation, recurring administration, and appropriately controlled financial workflows." },
-];
-
-const journey = [
-  { number: "01", title: "Understand", copy: "We learn how the company runs: its people, systems, bottlenecks, risks, and the work that keeps falling between them." },
-  { number: "02", title: "Design", copy: "We turn that operating picture into an AI operations plan, prioritised by real business value rather than novelty." },
-  { number: "03", title: "Pilot", copy: "We begin with one focused paid pilot so your team can test the system in the real business without a huge first commitment." },
-  { number: "04", title: "Operate", copy: "When the pilot proves useful, Second Chair stays to run, monitor, maintain, and improve the deployment with your team." },
-  { number: "05", title: "Expand", copy: "We add further capabilities, integrations, functions, and locations only when the evidence supports the next step." },
-];
-
-const faqs = [
-  ["Is Second Chair an automation agency?", "No. A focused workflow may be where an engagement begins, but the product is the managed operating relationship: the Second Chair platform, a tailored AI workforce, integrations, implementation, monitoring, support, and continuous improvement."],
-  ["Do we have to replace our current tools?", "The intention is the opposite. Second Chair is designed around the systems your team already uses. The exact integrations and data access are agreed as part of discovery and scoped deployment."],
-  ["Does every action require approval forever?", "No. Second Chair operates according to customer-defined control policies. High-risk or consequential work can require review, while approved low-risk routines can become more automated when the customer is ready."],
-  ["What happens after a successful pilot?", "We agree a managed deployment, keep the proven capability operating, and build the next part of the AI operations roadmap. Second Chair remains responsible for maintaining and improving what it deploys."],
-];
-
-function Wordmark() {
-  return <span className="wordmark">Second Chair<span>.</span></span>;
+import { useState } from "react";
+import { PilotConversation } from "./components/pilot-conversation";
+import { header } from "../navigation.mjs";
+function Arrow() {
+  return (
+    <svg
+      aria-hidden="true"
+      viewBox="0 0 18 18"
+      width="17"
+      height="17"
+      fill="none"
+      stroke="currentColor"
+      strokeWidth="1.7"
+      strokeLinecap="round"
+      strokeLinejoin="round"
+    >
+      <path d="M3 9h11M9 4l5 5-5 5" />
+    </svg>
+  );
 }
-
-function Header({ currentPath }) {
-  const [menuOpen, setMenuOpen] = useState(false);
-  return <header className="site-header">
-    <a href="/" aria-label="Second Chair home"><Wordmark /></a>
-    <nav className="desktop-nav" aria-label="Main navigation">{navigation.map(([label, href]) => <a aria-current={currentPath === href ? "page" : undefined} href={href} key={href}>{label}</a>)}</nav>
-    <div className="header-actions">
-      <Button asChild className="primary-cta hidden-mobile" size="lg"><a href="/contact">Contact us</a></Button>
-      <Sheet modal={false} open={menuOpen} onOpenChange={setMenuOpen}>
-        <SheetTrigger asChild><Button className="mobile-menu" variant="outline" aria-label="Open menu">Menu</Button></SheetTrigger>
-        <SheetContent className="mobile-nav-panel !w-full !max-w-none !border-l-0" id="mobile-navigation">
-          <SheetHeader className="mobile-nav-header"><SheetTitle><Wordmark /></SheetTitle><SheetDescription className="sr-only">Navigate the Second Chair website.</SheetDescription></SheetHeader>
-          <nav aria-label="Mobile navigation">{navigation.map(([label, href]) => <a aria-current={currentPath === href ? "page" : undefined} href={href} key={href}>{label}</a>)}<Button asChild className="primary-cta" size="lg"><a href="/contact">Contact us</a></Button></nav>
-        </SheetContent>
-      </Sheet>
-    </div>
-  </header>;
+function Chevron() {
+  return (
+    <svg
+      aria-hidden="true"
+      viewBox="0 0 16 16"
+      width="13"
+      height="13"
+      fill="none"
+      stroke="currentColor"
+      strokeWidth="1.5"
+      strokeLinecap="round"
+      strokeLinejoin="round"
+    >
+      <path d="m4 6 4 4 4-4" />
+    </svg>
+  );
 }
-
-function PageIntro({ title, copy }) {
-  return <header className="page-intro" data-reveal><h1>{title}</h1><p>{copy}</p></header>;
-}
-
-function OperatingView() {
-  return <Card className="operating-view" aria-label="Illustration of a managed Second Chair operating view">
-    <CardHeader className="operating-view__header"><CardTitle>A coordinated operating view</CardTitle><CardDescription>Illustrative work prepared across the business, with review kept where it matters.</CardDescription></CardHeader>
-    <CardContent className="operating-view__content">
-      <div className="signal-grid"><div className="signal-card"><span>Sales</span><strong>12</strong><small>follow-ups prepared</small></div><div className="signal-card"><span>Support</span><strong>8</strong><small>requests resolved</small></div><div className="signal-card signal-card--accent"><span>Executive</span><strong>3</strong><small>decisions surfaced</small></div></div>
-      <div className="activity-list">
-        <div className="activity-row"><div><strong>Account research prepared</strong><small>Fourteen approved sources checked for the sales owner.</small></div></div>
-        <div className="activity-row activity-row--focus"><div><strong>Customer response awaiting review</strong><small>The control policy requires a manager before anything is sent.</small></div></div>
-        <div className="activity-row"><div><strong>Weekly operating brief updated</strong><small>Executive context reconciled across six approved systems.</small></div></div>
+function CasePanel() {
+  const [selected, select] = useState(0);
+  function navigate(event) {
+    const next = {
+      ArrowLeft: 1 - selected,
+      ArrowRight: 1 - selected,
+      Home: 0,
+      End: 1,
+    }[event.key];
+    if (typeof next !== "number") return;
+    event.preventDefault();
+    select(next);
+    event.currentTarget.children[next].focus();
+  }
+  return (
+    <div className="case-panel">
+      <header>
+        <strong>2. Prepare the next action</strong>
+        <div
+          className="case-tabs"
+          role="tablist"
+          onKeyDown={navigate}
+          aria-label="Prepared action details"
+        >
+          <button
+            type="button"
+            role="tab"
+            id="tab-evidence"
+            aria-controls="case-body"
+            aria-selected={selected === 0}
+            tabIndex={selected === 0 ? 0 : -1}
+            onClick={() => select(0)}
+          >
+            Recommendation
+          </button>
+          <button
+            type="button"
+            role="tab"
+            id="tab-reply"
+            aria-controls="case-body"
+            aria-selected={selected === 1}
+            tabIndex={selected === 1 ? 0 : -1}
+            onClick={() => select(1)}
+          >
+            Draft reply
+          </button>
+        </div>
+      </header>
+      <div
+        className="case-body"
+        id="case-body"
+        role="tabpanel"
+        tabIndex={0}
+        aria-labelledby={selected ? "tab-reply" : "tab-evidence"}
+      >
+        {selected === 0 ? (
+          <>
+            <div
+              className="case-price"
+              aria-label="Initial estimate ₹18,000, revised offer ₹15,500"
+            >
+              <div>
+                <small>Initial estimate</small>
+                <span className="previous">₹18,000</span>
+              </div>
+              <Arrow />
+              <div>
+                <small>Revised offer</small>
+                <span>₹15,500</span>
+              </div>
+            </div>
+            <h3>Explain the ₹2,500 reduction.</h3>
+            <p>
+              Second Chair matches the two quotations to the inspection record,
+              then prepares a reply explaining the cracked screen adjustment.
+            </p>
+          </>
+        ) : (
+          <>
+            <h3>Prepared reply</h3>
+            <blockquote>
+              “Thanks for your question. The original estimate was ₹18,000. Our
+              inspection confirmed a cracked screen, which changed the proposed
+              trade-in value to ₹15,500.”
+            </blockquote>
+            <p className="reply-note">
+              Source-backed draft for review only. The customer receives nothing
+              until the support owner decides.
+            </p>
+          </>
+        )}
       </div>
-      <div className="managed-line"><p>Your team retains the final decision when consequence or confidence calls for review.</p></div>
-    </CardContent>
-  </Card>;
+      <div className="case-result">
+        <svg
+          aria-hidden="true"
+          viewBox="0 0 20 20"
+          width="17"
+          height="17"
+          fill="none"
+          stroke="currentColor"
+          strokeWidth="1.6"
+        >
+          <circle cx="10" cy="10" r="7.5" />
+          <path d="M10 5.5v5l3 2" strokeLinecap="round" />
+        </svg>
+        <div>
+          <strong>3. Human review required</strong>
+          <p>
+            A draft is ready. The support owner decides whether to send it.
+            Nothing has been sent.
+          </p>
+        </div>
+      </div>
+    </div>
+  );
 }
-
-function HomePage() {
-  return <>
-    <section className="hero"><div className="hero__content" data-reveal><h1>Build an AI workforce around the business you already run<span>.</span></h1><p className="hero__lede">Second Chair brings managed AI operations into your company: learning how the business works, designing the right capabilities, connecting them to your systems, and improving the deployment with you.</p><div className="hero__actions"><Button asChild className="primary-cta" size="lg"><a href="/contact">Contact us</a></Button><Button asChild className="quiet-cta" size="lg" variant="ghost"><a href="/how-it-works">See how it works</a></Button></div><p className="hero__footnote">Start with a focused paid pilot. Expand only when the system proves useful inside your business.</p></div><div data-reveal="delayed"><OperatingView /></div></section>
-    <section className="promise-bar" aria-label="Second Chair operating promise" data-reveal><p>Designed around your business</p><Separator orientation="vertical" /><p>Connected to your systems</p><Separator orientation="vertical" /><p>Operated with you</p></section>
-    <section className="home-directory" aria-label="Explore Second Chair" data-reveal><a href="/what-we-do"><strong>What we do</strong><p>The managed relationship behind the work.</p></a><a href="/how-it-works"><strong>How it works</strong><p>From understanding to a proven deployment.</p></a><a href="/ai-workforce"><strong>AI workforce</strong><p>Capabilities coordinated around your operation.</p></a><a href="/control"><strong>Control</strong><p>Review and authority proportionate to risk.</p></a></section>
-    <section className="home-contact" data-reveal><div><h2>Bring us the work that keeps getting stuck.</h2><p>We will help identify a useful first pilot and tell you candidly whether Second Chair is the right fit.</p></div><Button asChild className="primary-cta" size="lg"><a href="/contact">Contact us</a></Button></section>
-  </>;
+function Home() {
+  return (
+    <>
+      <section className="hero">
+        <h1>The work between your systems.</h1>
+        <div className="hero-copy">
+          <p>Managed AI operations, built around your business.</p>
+          <p>
+            Second Chair prepares work that gets stuck across tools and teams.
+            We connect approved context, help resolve exceptions, and keep
+            consequential decisions in human hands.
+          </p>
+          <div className="hero-actions">
+            <a className="button" href="/contact">
+              Contact us <Arrow />
+            </a>
+            <a className="arrow-link" href="/how-it-works">
+              How it works <Arrow />
+            </a>
+          </div>
+        </div>
+      </section>
+      <section
+        className="case-studio"
+        aria-labelledby="case-title"
+        aria-describedby="case-note"
+      >
+        <div className="case-strip">
+          <div>
+            <h2 id="case-title">
+              Illustrative workflow
+              <sup className="example-mark" aria-hidden="true">
+                *
+              </sup>{" "}
+              · Resolving a trade-in query
+            </h2>
+            <p className="customer-question">
+              Customer asks: “Why was my trade-in offer reduced?”
+            </p>
+          </div>
+          <p id="case-note" className="sample-note ">
+            * Fictional customer, records and amounts. This demonstrates a
+            proposed workflow, not a live customer result.
+          </p>
+        </div>
+        <div className="case-workspace">
+          <aside className="records">
+            <h3>1. Gather source evidence</h3>
+            <div className="record">
+              <strong>Original quotation</strong>
+              <span>₹18,000 · initial estimate</span>
+            </div>
+            <div className="record">
+              <strong>Device inspection</strong>
+              <span>Cracked screen confirmed</span>
+            </div>
+            <div className="record">
+              <strong>Revised quotation</strong>
+              <span>₹15,500 · after inspection</span>
+            </div>
+          </aside>
+          <CasePanel />
+        </div>
+      </section>
+      <section className="section">
+        <div className="section-intro">
+          <h2>Start where work gets stuck.</h2>
+          <p>
+            We do not ask your team to redesign its entire operation. Start with
+            one recurring problem, define a controlled pilot, and expand only
+            when the result earns it.
+          </p>
+        </div>
+        <div className="list-lines">
+          <a
+            className="line-link"
+            href="/workflows/lead-research"
+            aria-describedby="home-example-note"
+          >
+            <span className="line-title">
+              Find the right leads
+              <sup className="example-mark" aria-hidden="true">
+                *
+              </sup>
+            </span>
+            <p>Prepare structured research for a sales owner to review.</p>
+            <Arrow />
+          </a>
+          <a
+            className="line-link"
+            href="/workflows/sales-follow-through"
+            aria-describedby="home-example-note"
+          >
+            <span className="line-title">
+              Keep follow-up moving
+              <sup className="example-mark" aria-hidden="true">
+                *
+              </sup>
+            </span>
+            <p>Gather the context and prepare the next customer response.</p>
+            <Arrow />
+          </a>
+          <a
+            className="line-link"
+            href="/workflows/reporting-cadence"
+            aria-describedby="home-example-note"
+          >
+            <span className="line-title">
+              Make the weekly brief useful
+              <sup className="example-mark" aria-hidden="true">
+                *
+              </sup>
+            </span>
+            <p>
+              Bring scattered inputs together and separate facts from open
+              questions.
+            </p>
+            <Arrow />
+          </a>
+        </div>
+        <p id="home-example-note" className="sample-note sample-note--list">
+          * Proposed pilot examples; these are not completed customer
+          engagements or guaranteed outcomes.
+        </p>
+        <a className="arrow-link" href="/workflows">
+          Explore all workflow examples <Arrow />
+        </a>
+      </section>
+      <section className="feature-close">
+        <h2>A service, not another dashboard to maintain.</h2>
+        <div>
+          <p>
+            We understand the operation, build the right deployment, and stay
+            accountable for monitoring and improving it. Your team decides when
+            the system should prepare work and when it can&nbsp;act.
+          </p>
+          <a className="arrow-link" href="/what-we-do">
+            What Second Chair does <Arrow />
+          </a>
+        </div>
+      </section>
+      <section className="feature-close pricing-close">
+        <h2>Enterprise-style pricing, tailored to your business.</h2>
+        <div>
+          <p>
+            We scope the engagement with you and provide a custom quote based on
+            the workflows, integrations and ongoing service required. A focused
+            paid pilot is the way to start. Contact us directly to discuss scope
+            and pricing.
+          </p>
+          <a className="button" href="/contact">
+            Contact us <Arrow />
+          </a>
+        </div>
+      </section>
+      <div className="bottom-space"></div>
+    </>
+  );
 }
-
-function WhatWeDoPage() {
-  return <div className="page-shell"><PageIntro title="Managed AI operations, built around your business." copy="Growing businesses do not need another AI tool to configure. They need someone to understand the operation, build the right system, and remain accountable for making it work." />
-    <section className="thesis-grid" data-reveal><Card><CardHeader><CardTitle>Understand the operation</CardTitle></CardHeader><CardContent><p>We map the people, processes, systems, handoffs, constraints, and opportunities that make your business distinct.</p></CardContent></Card><Card><CardHeader><CardTitle>Build the workforce</CardTitle></CardHeader><CardContent><p>We configure a tailored AI workforce and connect it to the tools and context your team already depends on.</p></CardContent></Card><Card className="thesis-card--accent"><CardHeader><CardTitle>Stay responsible</CardTitle></CardHeader><CardContent><p>We operate, monitor, maintain, support, and improve what we deploy instead of handing over a brittle experiment.</p></CardContent></Card></section>
-    <section className="service-model" aria-label="What customers buy" data-reveal><h2>One managed relationship.</h2><div><p>Second Chair platform</p><p>Tailored AI workforce</p><p>Integrations and implementation</p><p>Ongoing management</p></div></section>
-  </div>;
+function WhatWeDo() {
+  return (
+    <>
+      <header className="page-heading">
+        <h1>Managed AI operations, not another tool to configure.</h1>
+        <p>
+          Second Chair learns how your business runs, connects useful AI
+          capabilities to approved systems, and remains responsible for the
+          deployment.
+        </p>
+      </header>
+      <section className="editorial-grid">
+        <div className="sticky-title">
+          <h2>One managed relationship.</h2>
+          <p>
+            The pilot is the doorway into an ongoing operating relationship, not
+            a one-off piece of automation.
+          </p>
+        </div>
+        <div>
+          <article className="detail-row">
+            <h3>Understand the operation</h3>
+            <p>
+              We map the people, processes, systems, handoffs, constraints, and
+              opportunities that make your business distinct.
+            </p>
+          </article>
+          <article className="detail-row">
+            <h3>Build the workforce</h3>
+            <p>
+              We configure a tailored AI workforce and connect it to the tools
+              and context your team already depends on.
+            </p>
+          </article>
+          <article className="detail-row">
+            <h3>Stay responsible</h3>
+            <p>
+              We operate, monitor, maintain, support, and improve what we deploy
+              instead of handing over a brittle experiment.
+            </p>
+          </article>
+        </div>
+      </section>
+      <section className="editorial-grid">
+        <div className="sticky-title">
+          <h2>What customers buy.</h2>
+          <p>The platform and the implementation come together.</p>
+        </div>
+        <div>
+          <article className="detail-row">
+            <h3>Second Chair platform</h3>
+            <p>
+              A coordinated operating layer for the capabilities your team has
+              scoped.
+            </p>
+          </article>
+          <article className="detail-row">
+            <h3>Tailored AI workforce</h3>
+            <p>Specialist capabilities chosen to fit the operation.</p>
+          </article>
+          <article className="detail-row">
+            <h3>Integrations and implementation</h3>
+            <p>Approved systems and access, configured for the work.</p>
+          </article>
+          <article className="detail-row">
+            <h3>Ongoing management</h3>
+            <p>Monitoring, maintenance and improvement of the deployment.</p>
+          </article>
+        </div>
+      </section>
+      <section className="editorial-grid">
+        <div className="sticky-title">
+          <h2>Enterprise-style pricing.</h2>
+          <p>There is no off-the-shelf subscription or public checkout.</p>
+        </div>
+        <div>
+          <article className="detail-row">
+            <h3>Custom quote</h3>
+            <p>
+              Scope and fees are agreed with the business based on the
+              workflows, integrations and ongoing service required.
+            </p>
+          </article>
+          <article className="detail-row">
+            <h3>Paid pilot first</h3>
+            <p>
+              Begin with a focused paid pilot; decide together whether the
+              evidence supports a continuing deployment.
+            </p>
+          </article>
+        </div>
+      </section>
+      <section className="split-close">
+        <div>
+          <h2>Contact us for a quote.</h2>
+          <p>
+            We start with one focused operating problem and agree what would
+            count as a useful result.
+          </p>
+        </div>
+        <a className="button" href="/contact">
+          Contact us <Arrow />
+        </a>
+      </section>
+    </>
+  );
 }
-
-function HowItWorksPage() {
-  return <div className="page-shell"><PageIntro title="A focused beginning. A much broader destination." copy="We understand the operation, design the right system, prove it through a pilot, then operate and expand only what earns the next step." />
-    <section className="journey-list" data-reveal>{journey.map((item) => <article className="journey-row" key={item.number}><span className="journey-number">{item.number}</span><div><h2>{item.title}</h2><p>{item.copy}</p></div></article>)}</section>
-    <section className="page-section" data-reveal><Card className="pilot-card"><CardContent><div className="pilot-copy"><h2>The pilot is the doorway, not the product.</h2><p>We choose one high-value area to prove Second Chair inside the real company before you commit to more.</p></div><div className="pilot-outcomes"><p><span>01</span> A clearly scoped operating problem</p><p><span>02</span> Agreed control and success measures</p><p><span>03</span> A working deployment in the business</p><p><span>04</span> Evidence to stop, continue, or expand</p></div></CardContent></Card></section>
-    <section className="managed-grid" data-reveal><div><h3>Operate</h3><p>Keep the deployment running in the real rhythm of the business.</p></div><div><h3>Maintain</h3><p>Monitor integrations, failures, controls, configuration, and service health.</p></div><div><h3>Improve</h3><p>Refine performance as the operation evolves.</p></div><div><h3>Expand</h3><p>Add functions and workflows when value is proven.</p></div></section>
-  </div>;
+function HowItWorks() {
+  return (
+    <>
+      <header className="page-heading">
+        <h1>From one problem to a proven deployment.</h1>
+        <p>
+          We understand the operation, design the right system, prove it through
+          a paid pilot, then operate and expand only what earns the next step.
+        </p>
+      </header>
+      <section className="editorial-grid">
+        <div className="sticky-title">
+          <h2>The operating method.</h2>
+          <p>
+            Every step has a clear purpose, with the decision to continue
+            grounded in evidence.
+          </p>
+        </div>
+        <div>
+          <article className="detail-row">
+            <h3>Understand</h3>
+            <p>
+              We learn how the company runs: its people, systems, bottlenecks,
+              risks, and work that falls between them.
+            </p>
+          </article>
+          <article className="detail-row">
+            <h3>Design</h3>
+            <p>
+              We turn that operating picture into an AI operations plan,
+              prioritised by real business value.
+            </p>
+          </article>
+          <article className="detail-row">
+            <h3>Pilot</h3>
+            <p>
+              We begin with one focused paid pilot so your team can test the
+              system without a huge initial commitment.
+            </p>
+          </article>
+          <article className="detail-row">
+            <h3>Operate</h3>
+            <p>
+              When the pilot proves useful, we run, monitor, maintain and
+              improve the deployment with your team.
+            </p>
+          </article>
+          <article className="detail-row">
+            <h3>Expand</h3>
+            <p>
+              We add further capabilities, integrations, functions and locations
+              only when the evidence supports the next step.
+            </p>
+          </article>
+        </div>
+      </section>
+      <section className="editorial-grid">
+        <div className="sticky-title">
+          <h2>What the pilot needs.</h2>
+          <p>The measure is agreed before we begin.</p>
+        </div>
+        <div>
+          <article className="detail-row">
+            <h3>Scope</h3>
+            <p>A clearly defined operating problem and workflow.</p>
+          </article>
+          <article className="detail-row">
+            <h3>Control</h3>
+            <p>Agreed access, a named reviewer, and success measures.</p>
+          </article>
+          <article className="detail-row">
+            <h3>Deployment</h3>
+            <p>A working, appropriately scoped capability.</p>
+          </article>
+          <article className="detail-row">
+            <h3>Evidence</h3>
+            <p>A shared decision to stop, continue, or expand.</p>
+          </article>
+        </div>
+      </section>
+      <section className="split-close">
+        <div>
+          <h2>Bring one recurring problem.</h2>
+          <p>We will explore whether it is a useful starting point.</p>
+        </div>
+        <a className="button" href="/contact">
+          Contact us <Arrow />
+        </a>
+      </section>
+    </>
+  );
 }
-
-function WorkforcePage() {
-  return <div className="page-shell"><PageIntro title="Different capabilities. One Second Chair." copy="Your employees work through Second Chair, while the right capability, context, and control policy are coordinated behind the scenes." />
-    <section className="capability-grid" data-reveal>{capabilities.map(({ title, copy }) => <Card className="capability-card" key={title}><CardHeader><CardTitle>{title}</CardTitle></CardHeader><CardContent><p>{copy}</p></CardContent></Card>)}</section>
-    <section className="platform-section page-section" data-reveal><div className="platform-copy"><h2>Every deployment makes the next one stronger.</h2><p>The same Second Chair platform carries reusable connectors, workflow components, control policies, monitoring, and deployment knowledge into each carefully scoped expansion.</p><ul><li>A single coordinator across specialist capabilities</li><li>Business context shaped around the customer</li><li>Approval, execution, audit, and measurement built in</li></ul></div><Card className="system-map"><CardHeader><CardTitle>From employee intent to controlled execution</CardTitle><CardDescription>One managed path connects the team, the coordinator, approved capabilities, and business systems.</CardDescription></CardHeader><CardContent><p><strong>Your team</strong><span>Sets intent and keeps decision authority.</span></p><p><strong>Second Chair</strong><span>Coordinates context, capabilities, and policy.</span></p><p><strong>Specialist capabilities</strong><span>Support sales, service, finance, and operations.</span></p><p><strong>Business systems</strong><span>Provide the approved context and execution boundary.</span></p></CardContent></Card></section>
-  </div>;
+function AiWorkforce() {
+  return (
+    <>
+      <header className="page-heading">
+        <h1>Different capabilities. One Second Chair.</h1>
+        <p>
+          The right capability, context and control policy are coordinated
+          behind the scenes, around the work your team already does.
+        </p>
+      </header>
+      <section className="editorial-grid">
+        <div className="sticky-title">
+          <h2>Where the workforce can help.</h2>
+          <p>
+            These are areas for a scoped deployment, not a claim that every
+            connector is already live.
+          </p>
+        </div>
+        <div>
+          <article className="detail-row">
+            <h3>Executive operations</h3>
+            <p>
+              Inbox triage, meeting preparation, research, coordination,
+              reminders, and administrative work that crowds out leadership.
+            </p>
+          </article>
+          <article className="detail-row">
+            <h3>Sales</h3>
+            <p>
+              Lead research, qualification, follow-up preparation, CRM upkeep,
+              and proposal support.
+            </p>
+          </article>
+          <article className="detail-row">
+            <h3>Customer retention</h3>
+            <p>
+              Account monitoring, churn signals, re-engagement opportunities,
+              and consistent relationship context.
+            </p>
+          </article>
+          <article className="detail-row">
+            <h3>Marketing</h3>
+            <p>
+              Campaign assistance, content operations, segmentation, performance
+              analysis, and launch coordination.
+            </p>
+          </article>
+          <article className="detail-row">
+            <h3>Customer support</h3>
+            <p>
+              Request classification, context retrieval, response preparation,
+              escalation, and support operations.
+            </p>
+          </article>
+          <article className="detail-row">
+            <h3>Finance operations</h3>
+            <p>
+              Reporting preparation, document organisation, recurring
+              administration, and appropriately controlled workflows.
+            </p>
+          </article>
+        </div>
+      </section>
+      <section className="editorial-grid">
+        <div className="sticky-title">
+          <h2>From intent to controlled execution.</h2>
+          <p>
+            One managed path connects people, capabilities, and approved
+            business systems.
+          </p>
+        </div>
+        <div>
+          <article className="detail-row">
+            <h3>Your team</h3>
+            <p>Sets the intent and retains decision authority.</p>
+          </article>
+          <article className="detail-row">
+            <h3>Second Chair</h3>
+            <p>Coordinates context, capabilities and policy.</p>
+          </article>
+          <article className="detail-row">
+            <h3>Specialist capabilities</h3>
+            <p>Support sales, service, finance, and operations.</p>
+          </article>
+          <article className="detail-row">
+            <h3>Business systems</h3>
+            <p>Provide approved context and an agreed execution boundary.</p>
+          </article>
+        </div>
+      </section>
+      <section className="split-close">
+        <div>
+          <h2>Choose the work, not a tool.</h2>
+          <p>Explore the first workflow your team could assess.</p>
+        </div>
+        <a className="button" href="/workflows">
+          Explore workflows <Arrow />
+        </a>
+      </section>
+    </>
+  );
 }
-
-function ControlPage() {
-  return <div className="page-shell"><PageIntro title="Not unrestricted. Not approval theatre." copy="Second Chair operates according to customer-defined control policies. Human review follows the consequence and confidence of the action." />
-    <section className="control-stack" data-reveal><Card className="control-card control-card--review"><CardHeader><CardTitle>High consequence or customer-facing</CardTitle></CardHeader><CardContent><p>Important communication, ambiguous changes, sensitive operations, and other high-risk actions can require a named reviewer.</p></CardContent></Card><Card className="control-card"><CardHeader><CardTitle>Routine and explicitly authorised</CardTitle></CardHeader><CardContent><p>Approved low-risk routines can move with less friction when the customer’s policy and evidence support it.</p></CardContent></Card><Card className="control-card"><CardHeader><CardTitle>Context, monitoring, and preparation</CardTitle></CardHeader><CardContent><p>Reading approved context, surfacing exceptions, and preparing work can stay useful without pretending every step is an external action.</p></CardContent></Card></section>
-    <section className="faq-section page-section" data-reveal><header><h2>Questions a careful operator should ask.</h2></header><Accordion className="faq-list" collapsible type="single">{faqs.map(([question, answer], index) => <AccordionItem key={question} value={`item-${index}`}><AccordionTrigger>{question}</AccordionTrigger><AccordionContent>{answer}</AccordionContent></AccordionItem>)}</Accordion></section>
-  </div>;
+function Control() {
+  return (
+    <>
+      <header className="page-heading">
+        <h1>A person stays responsible for the decision.</h1>
+        <p>
+          Second Chair operates according to customer-defined control policies.
+          Human review follows the consequence and confidence of the action.
+        </p>
+      </header>
+      <section className="editorial-grid">
+        <div className="sticky-title">
+          <h2>An explicit boundary.</h2>
+          <p>Preparation and execution are different things.</p>
+        </div>
+        <div>
+          <article className="detail-row">
+            <h3>High consequence or customer-facing</h3>
+            <p>
+              Important communication, ambiguous changes, sensitive operations,
+              and other high-risk actions can require a named reviewer.
+            </p>
+          </article>
+          <article className="detail-row">
+            <h3>Routine and explicitly authorised</h3>
+            <p>
+              Approved low-risk routines can move with less friction when a
+              customer’s policy and evidence support it.
+            </p>
+          </article>
+          <article className="detail-row">
+            <h3>Context, monitoring and preparation</h3>
+            <p>
+              Reading approved context, surfacing exceptions and preparing work
+              remain useful without pretending that every step is external
+              execution.
+            </p>
+          </article>
+        </div>
+      </section>
+      <section className="editorial-grid">
+        <div className="sticky-title">
+          <h2>Questions a careful operator should ask.</h2>
+        </div>
+        <div>
+          <details className="faq">
+            <summary>
+              Is Second Chair an automation agency?
+              <Chevron />
+            </summary>
+            <p>
+              No. A focused workflow might start the engagement, but the managed
+              relationship includes the platform, tailored workforce,
+              integrations, implementation, monitoring, support and continuous
+              improvement.
+            </p>
+          </details>
+          <details className="faq">
+            <summary>
+              Do we have to replace our tools?
+              <Chevron />
+            </summary>
+            <p>
+              Second Chair is designed around the systems your team already
+              uses. Exact integrations and access are agreed during discovery.
+            </p>
+          </details>
+          <details className="faq">
+            <summary>
+              Does every action require approval forever?
+              <Chevron />
+            </summary>
+            <p>
+              Approval follows customer-defined policies. Consequential work can
+              require review; approved routines can become more automated as the
+              customer is ready.
+            </p>
+          </details>
+          <details className="faq">
+            <summary>
+              What happens after a successful pilot?
+              <Chevron />
+            </summary>
+            <p>
+              We agree a managed deployment, keep the capability operating, and
+              build the next part of the roadmap.
+            </p>
+          </details>
+        </div>
+      </section>
+      <section className="split-close">
+        <div>
+          <h2>Review the approval model.</h2>
+          <p>Read our guide to designing review before action.</p>
+        </div>
+        <a className="button" href="/insights/human-approval-before-action">
+          Read the guide <Arrow />
+        </a>
+      </section>
+    </>
+  );
 }
-
-function ContactPage() {
-  return <div className="page-shell contact-page"><PageIntro title="Show us how your business actually works." copy="We’ll look for where AI can create real operating value, identify a sensible first pilot, and tell you honestly whether Second Chair is the right fit." /><div className="contact-layout" data-reveal><div className="contact-note"><h2>Contact us</h2><p>Keep the first note high level. Do not include credentials, customer records, or confidential information.</p><a href="mailto:support@chair02.com">support@chair02.com</a></div><PilotConversation /></div></div>;
+function Contact() {
+  return (
+    <>
+      <header className="page-heading">
+        <h1>Contact us about your deployment.</h1>
+        <p>
+          We offer enterprise-style, custom pricing. Tell us what your business
+          needs, and we’ll discuss the scope, integrations and a focused paid
+          pilot before proposing a quote.
+        </p>
+      </header>
+      <section className="contact-grid">
+        <div>
+          <h2>Start with a direct conversation.</h2>
+          <p>
+            Keep your first note high level. Do not include credentials,
+            customer records or confidential company information.
+          </p>
+          <a className="contact-email" href="mailto:support@chair02.com">
+            support@chair02.com
+          </a>
+        </div>
+        <div className="contact-form">
+          <h2>Contact Second Chair</h2>
+          <p className="form-review-note">Six short questions.</p>
+          <PilotConversation />
+        </div>
+      </section>
+    </>
+  );
 }
-
-const pages = new Map([
-  ["/", HomePage], ["/index.html", HomePage], ["/what-we-do", WhatWeDoPage],
-  ["/how-it-works", HowItWorksPage], ["/ai-workforce", WorkforcePage],
-  ["/control", ControlPage], ["/contact", ContactPage],
-]);
-
-function App({ pathname = globalThis.location?.pathname ?? "/" }) {
-  const Page = pages.get(pathname) ?? HomePage;
-  useRevealMotion();
-  return <div className="site-shell"><a className="skip-link" href="#main">Skip to content</a><Header currentPath={pathname} /><main id="main"><Page /><RelatedGuides pathname={pathname} /></main><footer className="site-footer"><div><Wordmark /><p>The managed AI operating layer for growing businesses.</p></div><nav aria-label="Footer navigation"><a href="/about">About</a><a href="/workflows">Workflows</a><a href="/insights">Insights</a><a href="/privacy">Privacy</a><a href="/terms">Terms</a><a href="/contact">Contact us</a></nav><p className="footer-meta">Validation-stage service in Singapore. <a href="mailto:support@chair02.com">support@chair02.com</a></p></footer></div>;
-}
-
-const discoveryLinks = {
-  "/": [["AI workflow examples", "/workflows"], ["Choosing your first AI workflow", "/insights/choose-one-workflow"], ["Lead research with human review", "/workflows/lead-research"]],
-  "/what-we-do": [["Explore workflow pilot examples", "/workflows"], ["Why managed operations come before scale", "/insights/concierge-before-automation"]],
-  "/how-it-works": [["Choose a first AI workflow", "/insights/choose-one-workflow"], ["Define a useful pilot result", "/insights/what-counts-as-validation"]],
-  "/ai-workforce": [["Lead research and qualification", "/workflows/lead-research"], ["Sales follow-up preparation", "/workflows/sales-follow-through"], ["Operating reports and briefs", "/workflows/reporting-cadence"]],
-  "/control": [["Design human approval before action", "/insights/human-approval-before-action"], ["Measure preparation and review time", "/insights/measure-coordination-drag"]],
+const routes = {
+  "/": Home,
+  "/what-we-do": WhatWeDo,
+  "/how-it-works": HowItWorks,
+  "/ai-workforce": AiWorkforce,
+  "/control": Control,
+  "/contact": Contact,
 };
-
-function RelatedGuides({ pathname }) {
-  const links = discoveryLinks[pathname];
-  if (!links) return null;
-  return <section className="page-shell related-guides" aria-labelledby="related-guides-title">
-    <h2 id="related-guides-title">{pathname === "/" ? "Managed AI operations for growing businesses" : "Plan a useful first deployment"}</h2>
-    <p>{pathname === "/" ? "Second Chair is a validation-stage managed AI service in Singapore. Start with a defined operating problem, agreed access, and a named reviewer. These guides show how to choose and measure a focused pilot." : "Use these practical guides to define scope, review responsibilities, and the evidence for a next step."}</p>
-    <div className="home-directory">{links.map(([label, href]) => <a href={href} key={href}><strong>{label}</strong></a>)}</div>
-  </section>;
+export default function App({ pathname = window.location.pathname }) {
+  const Page = routes[pathname] ?? Home;
+  return (
+    <>
+      <div dangerouslySetInnerHTML={{ __html: header(pathname) }} />
+      <main id="content" tabIndex={-1} className="wrap">
+        <Page />
+      </main>
+    </>
+  );
 }
-
-function useRevealMotion() {
-  useEffect(() => {
-    const elements = [...document.querySelectorAll("[data-reveal]")];
-    const reducedMotion = globalThis.matchMedia?.("(prefers-reduced-motion: reduce)").matches;
-    if (reducedMotion || !("IntersectionObserver" in globalThis)) {
-      elements.forEach((element) => element.classList.add("is-visible"));
-      return undefined;
-    }
-
-    document.documentElement.classList.add("motion-ready");
-    const observer = new IntersectionObserver((entries) => {
-      entries.forEach((entry) => {
-        if (!entry.isIntersecting) return;
-        entry.target.classList.add("is-visible");
-        observer.unobserve(entry.target);
-      });
-    }, { rootMargin: "0px 0px -8%", threshold: 0.12 });
-    elements.forEach((element) => observer.observe(element));
-    return () => {
-      observer.disconnect();
-      document.documentElement.classList.remove("motion-ready");
-    };
-  }, []);
-}
-
-export default App;

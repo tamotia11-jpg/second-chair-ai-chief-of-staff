@@ -1,3 +1,4 @@
+import { header } from './navigation.mjs';
 import { workflowExamples, editorialExamples, relatedReading, searchMetadata } from './seo-content.mjs';
 
 const siteOrigin = "https://www.chair02.com";
@@ -107,13 +108,7 @@ function escape(value) {
   }[character]));
 }
 
-function header() {
-  return `<header class="site-header"><a class="wordmark" href="/" aria-label="Second Chair home">Second Chair<span>.</span></a><nav aria-label="Main navigation"><a href="/workflows">Workflows</a><a href="/about">About</a><a href="/insights">Insights</a><a class="nav-cta" href="/contact">Contact us</a></nav></header>`;
-}
-
-function footer() {
-  return `<footer><span class="wordmark wordmark--light">Second Chair<span>.</span></span><div><a href="/privacy">Privacy</a><a href="/terms">Terms</a><a href="mailto:support@chair02.com">Contact</a></div><p>Managed AI operations for growing businesses.</p></footer>`;
-}
+const mark=`<sup class="example-mark" aria-hidden="true">*</sup>`,exampleNote=(id,copy,extra="")=>`<p id="${id}" class="sample-note ${extra}">* ${copy}</p>`;
 
 function page({ title, description, pathname, heading, lede, content, article = false }) {
   const canonical = `${siteOrigin}${pathname}`;
@@ -125,7 +120,7 @@ function page({ title, description, pathname, heading, lede, content, article = 
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
     <meta name="description" content="${safeDescription}">
-    <meta name="theme-color" content="#f5f1e8">
+    <meta name="theme-color" content="#f3f7f1">
     <link rel="canonical" href="${canonical}">
     <meta property="og:type" content="${article ? "article" : "website"}">
     <meta property="og:site_name" content="Second Chair">
@@ -143,17 +138,18 @@ function page({ title, description, pathname, heading, lede, content, article = 
     <script type="application/ld+json">${JSON.stringify(pageStructuredData({ title, description, pathname, heading, article }))}</script>
     <title>${safeTitle}</title>
     <link rel="icon" href="/favicon.svg" type="image/svg+xml">
-    <link rel="stylesheet" href="/styles.css?v=20260826-pilot">
+    <link rel="preload" href="/schibsted.woff2" as="font" type="font/woff2" crossorigin>
+    <link rel="stylesheet" href="/marketing.css">
+    <script defer src="/menu.js"></script>
   </head>
-  <body class="subpage${article ? " article-page" : ""}">
-    <a class="skip-link" href="#main">Skip to content</a>
-    ${header()}
-    <main class="content-page" id="main">
-      <h1>${escape(heading)}</h1>
+  <body>
+    ${header(pathname)}
+    <main class="wrap" id="content" tabindex="-1"><div class="static-page">
+      <h1${pathname.startsWith('/workflows/') ? ' aria-describedby="workflow-detail-note"' : ''}>${escape(heading)}${pathname.startsWith('/workflows/') ? mark : ''}</h1>
       <p class="content-lede">${escape(lede)}</p>
+      ${pathname.startsWith('/workflows/') ? exampleNote('workflow-detail-note','Illustrative pilot scope and deliverable, not a live customer case or promised result.') : ''}
       ${content}
-    </main>
-    ${footer()}
+    </div></main>
   </body>
 </html>`;
 }
@@ -196,12 +192,14 @@ function pageStructuredData({ title, description, pathname, heading, article }) 
   };
 }
 
-function operationRows(entries) {
-  return `<section class="operation-rows" aria-label="Operating model">${entries.map(([label, text]) => `<article><h2>${escape(label)}</h2><p>${escape(text)}</p></article>`).join("")}</section>`;
+function operationRows(entries, label = "Operating model") {
+  return `<section class="operation-rows" aria-label="${escape(label)}">${entries.map(([label, text]) => label === "Illustrative deliverable"
+    ? `<article><h2 aria-describedby="deliverable-note">${escape(label)}${mark}</h2><div><p>${escape(text)}</p>${exampleNote('deliverable-note','Hypothetical deliverable; actual results depend on the agreed scope and evidence.')}</div></article>`
+    : `<article><h2>${escape(label)}</h2><p>${escape(text)}</p></article>`).join("")}</section>`;
 }
 
 function continuingCta() {
-  return `<aside class="content-cta"><h2>Show us how your business actually works.</h2><p>We identify where AI can create operating value, then choose a focused paid pilot as the low-risk way to begin.</p><a class="button button--primary" href="/contact">Contact us</a></aside>`;
+  return `<aside class="content-cta"><h2>Show us how your business actually works.</h2><p>We identify where AI can create operating value, then choose a focused paid pilot as the low-risk way to begin.</p><a class="button" href="/contact">Contact us <svg aria-hidden="true" viewBox="0 0 18 18" width="17" height="17" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M3 9h11M9 4l5 5-5 5"/></svg></a></aside>`;
 }
 
 function workflowPage(slug) {
@@ -226,19 +224,19 @@ function workflowPage(slug) {
       ["Illustrative deliverable", workflowExamples[slug].output],
       ["Scope and exclusions", workflowExamples[slug].boundary],
       ["How to assess the pilot", workflowExamples[slug].evaluation],
-    ])}<section class="article-section"><h2>Plan the next step</h2><p>Use our guide to <a href="/insights/choose-one-workflow">choosing a first AI workflow</a>, agree <a href="/control">human review and control</a>, and <a href="/insights/measure-coordination-drag">measure the complete operating cost</a> before expanding.</p></section>${continuingCta()}`,
+    ], "Pilot scope and evaluation")}<section class="article-section"><h2>Plan the next step</h2><p>Use our guide to <a href="/insights/choose-one-workflow">choosing a first AI workflow</a>, agree <a href="/control">human review and control</a>, and <a href="/insights/measure-coordination-drag">measure the complete operating cost</a> before expanding.</p></section>${continuingCta()}`,
   });
 }
 
 function workflowsIndex() {
-  const rows = Object.entries(workflows).map(([slug, workflow]) => `<a class="listing-row" href="/workflows/${slug}"><div><h2>${escape(workflow.title)}</h2><p>${escape(workflow.problem)}</p></div></a>`).join("");
+  const rows = Object.entries(workflows).map(([slug, workflow]) => `<a class="listing-row" aria-describedby="workflow-note" href="/workflows/${slug}"><div><h2>${escape(workflow.title)}${mark}</h2><p>${escape(workflow.problem)}</p></div></a>`).join("");
   return page({
     title: "Workflow pilots — Second Chair",
     description: "Examples of recurring operating workflows where Second Chair can assess a focused, human-guided paid pilot.",
     pathname: "/workflows",
     heading: "Choose the work, not the technology.",
     lede: "Each example begins with a recurring operating problem, a narrow intervention, and an explicit point of human control.",
-    content: `<section class="listing" aria-label="Example workflow pilots">${rows}</section>${continuingCta()}`,
+    content: `${exampleNote('workflow-note','These are illustrative pilot examples, not completed customer engagements or guaranteed outcomes.')}<section class="listing" aria-label="Example workflow pilots">${rows}</section>${continuingCta()}`,
   });
 }
 
@@ -258,7 +256,9 @@ function insightPage(slug) {
   if (!Object.hasOwn(insights, slug)) return null;
   const insight = insights[slug];
   if (!insight) return null;
-  const body = [...insight.sections, ...editorialExamples[slug]].map(([heading, text]) => `<section class="article-section"><h2>${escape(heading)}</h2><p>${escape(text)}</p></section>`).join("");
+  const body = [...insight.sections, ...editorialExamples[slug]].map(([heading, text]) => heading.startsWith("Worked example:")
+    ? `<section class="article-section"><h2 aria-describedby="worked-example-note">${escape(heading)}${mark}</h2><p>${escape(text)}</p>${exampleNote('worked-example-note','Hypothetical scenario for explanation, not a customer case study or an observed result.')}</section>`
+    : `<section class="article-section"><h2>${escape(heading)}</h2><p>${escape(text)}</p></section>`).join("");
   const [relatedPath, relatedLabel] = relatedReading[slug];
   return page({
     title: searchMetadata[slug][0],

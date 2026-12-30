@@ -8,7 +8,7 @@ let server;
 let origin;
 
 before(async () => {
-  server = createServer();
+  server = createServer({ formSubmitEndpoint: "" });
   await new Promise((resolve) => server.listen(0, "127.0.0.1", resolve));
   const address = server.address();
   origin = `http://127.0.0.1:${address.port}`;
@@ -28,7 +28,7 @@ test("public page has canonical social and structured metadata", async () => {
   assert.match(html, /type="application\/ld\+json"/);
   assert.match(html, /"@type":"WebSite"/);
   assert.match(html, /"@type":"Organization"/);
-  assert.match(source, /href="\/privacy"/);
+  assert.match(await (await fetch(origin)).text(), /href="\/privacy"/);
 });
 
 test("homepage presents the managed AI operating relationship, not a one-workflow company", async () => {
@@ -54,55 +54,37 @@ test("homepage covers the multi-function AI workforce and long-term managed serv
     assert.match(source, new RegExp(capability));
   }
   assert.match(source, /operate.*maintain.*improve.*expand/is);
-  assert.match(source, /same Second Chair platform/i);
+  assert.match(source, /one managed relationship/i);
 });
 
-test("homepage is light-first and avoids pill-like informational badges", async () => {
-  const [source, conversation, appStyles, themeStyles] = await Promise.all([
-    readFile(new URL("../src/App.jsx", import.meta.url), "utf8"),
-    readFile(new URL("../src/components/pilot-conversation.jsx", import.meta.url), "utf8"),
-    readFile(new URL("../src/app.css", import.meta.url), "utf8"),
-    readFile(new URL("../src/index.css", import.meta.url), "utf8"),
-  ]);
-  assert.doesNotMatch(source, /<Badge\b/);
-  assert.doesNotMatch(conversation, /<Badge\b/);
-  assert.doesNotMatch(appStyles, /\.dark\s*\{/);
-  assert.doesNotMatch(themeStyles, /\.dark\s*\{/);
-  assert.match(appStyles, /--canvas:\s*#f7f5ef/i);
-  assert.match(appStyles, /body[^}]*background:\s*var\(--canvas\)/s);
-});
-
-test("public surfaces are text-first, tag-free, contactable, and intentionally typeset", async () => {
-  const [source, conversation, accordion, sheet, publicPages, errorPage, thankYouPage, entry, appStyles] = await Promise.all([
-    readFile(new URL("../src/App.jsx", import.meta.url), "utf8"),
-    readFile(new URL("../src/components/pilot-conversation.jsx", import.meta.url), "utf8"),
-    readFile(new URL("../src/components/ui/accordion.jsx", import.meta.url), "utf8"),
-    readFile(new URL("../src/components/ui/sheet.jsx", import.meta.url), "utf8"),
-    readFile(new URL("../pages.mjs", import.meta.url), "utf8"),
-    readFile(new URL("../404.html", import.meta.url), "utf8"),
-    readFile(new URL("../thank-you.html", import.meta.url), "utf8"),
-    readFile(new URL("../src/main.jsx", import.meta.url), "utf8"),
-    readFile(new URL("../src/app.css", import.meta.url), "utf8"),
-  ]);
-
-  for (const interactiveSource of [source, conversation, accordion, sheet]) {
-    assert.doesNotMatch(interactiveSource, /lucide-react/);
+test("marketing styles follow the device theme and reduced motion settings", async () => {
+  const css = await (await fetch(origin + "/marketing.css")).text();
+  assert.match(css, /--paper:\s*#f3f7f1/i);
+  assert.match(css, /prefers-color-scheme:\s*dark/);
+  assert.match(css, /--paper:\s*#171e1a/i);
+  assert.match(css, /prefers-reduced-motion:\s*reduce/);
+  assert.match(css, /font-family:\s*Schibsted/);
+  assert.match(css, /:focus-visible/);
+  for (const name of ["wordmark-light.png","wordmark-dark.png","schibsted.woff2","menu.js"]) {
+    assert.equal((await fetch(origin + "/" + name)).status, 200);
   }
-  const publicSource = [source, conversation, publicPages, errorPage, thankYouPage].join("\n");
-  assert.doesNotMatch(publicSource, /Second Chair is operating/i);
-  assert.doesNotMatch(publicSource, /[→←✓✦]/);
-  assert.doesNotMatch(publicSource, /(?:eyebrow|kicker|control-label|live-status|activity-icon|capability-icon|success-icon)/);
-  assert.match(source, />Contact us</);
-  assert.match(source, /className="home-contact"/);
-  assert.match(source, /href="\/contact"/);
-  assert.match(entry, /@fontsource-variable\/newsreader/);
-  assert.match(appStyles, /--serif:\s*"Newsreader Variable"/);
-  assert.match(appStyles, /\[data-reveal\]/);
-  assert.match(appStyles, /prefers-reduced-motion:\s*reduce/);
+});
+
+test("home and contact present a direct enquiry and a clearly labelled illustration", async () => {
+  const home = await (await fetch(origin)).text();
+  const contact = await (await fetch(origin + "/contact")).text();
+  assert.match(home, /Illustrative workflow<sup/);
+  assert.match(home, /Fictional customer, records and amounts/);
+  assert.match(home, /Human review required/);
+  assert.match(home, /role="tabpanel"/);
+  assert.match(contact, /enterprise-style, custom pricing/);
+  assert.match(contact, /mailto:support@chair02.com/);
+  assert.match(contact, /name="workflowArea"/);
+  assert.doesNotMatch(home+contact, /waitlist|offline design preview|<footer|href="#\//i);
 });
 
 test("primary sections are dedicated pages instead of homepage scroll anchors", async () => {
-  const source = await readFile(new URL("../src/App.jsx", import.meta.url), "utf8");
+  const source = await (await fetch(origin)).text();
   for (const pathname of ["/what-we-do", "/how-it-works", "/ai-workforce", "/control", "/contact"]) {
     assert.match(source, new RegExp(`href=["']${pathname}["']`));
     const response = await fetch(`${origin}${pathname}`);
@@ -146,31 +128,12 @@ test("canonical aliases permanently redirect instead of competing for indexing",
   }
 });
 
-test("homepage uses owned shadcn components as its sole UI component system", async () => {
-  const [config, source, button, card, badge, accordion, sheet, conversation] = await Promise.all([
-    readFile(new URL("../components.json", import.meta.url), "utf8"),
-    readFile(new URL("../src/App.jsx", import.meta.url), "utf8"),
-    readFile(new URL("../src/components/ui/button.jsx", import.meta.url), "utf8"),
-    readFile(new URL("../src/components/ui/card.jsx", import.meta.url), "utf8"),
-    readFile(new URL("../src/components/ui/badge.jsx", import.meta.url), "utf8"),
-    readFile(new URL("../src/components/ui/accordion.jsx", import.meta.url), "utf8"),
-    readFile(new URL("../src/components/ui/sheet.jsx", import.meta.url), "utf8"),
-    readFile(new URL("../src/components/pilot-conversation.jsx", import.meta.url), "utf8"),
-  ]);
-  assert.match(config, /"style":\s*"(?:new-york|radix-nova)"/);
-  assert.match(source, /components\/ui\/button/);
-  assert.match(source, /components\/ui\/card/);
-  assert.doesNotMatch(source, /components\/ui\/badge/);
-  assert.match(source, /components\/ui\/accordion/);
-  assert.match(source, /components\/ui\/sheet/);
-  assert.match(source, /<Sheet modal=\{false\}/);
-  assert.doesNotMatch(source, /from ["'](?:@mui|antd|@chakra-ui|react-bootstrap)/);
-  assert.doesNotMatch(conversation, /from ["'](?:@mui|antd|@chakra-ui|react-bootstrap)/);
-  assert.match(button, /buttonVariants/);
-  assert.match(card, /CardContent/);
-  assert.match(badge, /badgeVariants/);
-  assert.match(accordion, /AccordionTrigger/);
-  assert.match(sheet, /SheetContent/);
+test("control answers are accessible in the initial document", async () => {
+  const html = await (await fetch(origin + "/control")).text();
+  const answers = [...html.matchAll(/<details class="faq"><summary>.*?<\/summary><p>(.*?)<\/p><\/details>/gs)];
+  assert.equal(answers.length,4);
+  assert.ok(answers.every(match=>match[1].length>50));
+  assert.match(html, /Approval follows customer-defined policies/);
 });
 
 test("server applies real security headers and a real 404", async () => {
@@ -274,7 +237,7 @@ test("six-step pilot conversation keeps the FormSubmit payload schema without po
   assert.match(source, /willingnessToPay/);
   assert.match(source, /name/);
   assert.match(source, /email/);
-  assert.match(source, /New Second Chair pilot conversation/);
+  assert.match(await readFile(new URL("../app.js",import.meta.url),"utf8"), /New Second Chair pilot conversation/);
 
   let request;
   const record = createLeadRecord({
@@ -330,4 +293,34 @@ test("pilot conversations use a same-origin route and fail closed without server
   assert.deepEqual(await response.json(), {
     error: "Pilot conversations are temporarily unavailable.",
   });
+});
+
+test("contact API forwards valid enquiries only to the configured relay", async () => {
+  const requests = [];
+  const endpoint = "https://formsubmit.co/ajax/" + "0".repeat(32);
+  const local = createServer({
+    formSubmitEndpoint: endpoint,
+    fetcher: async (url, options) => {
+      requests.push({ url, body: JSON.parse(options.body) });
+      return Response.json({ success: true });
+    },
+  });
+  await new Promise(resolve => local.listen(0, "127.0.0.1", resolve));
+  try {
+    const submit = body => fetch(`http://127.0.0.1:${local.address().port}/api/waitlist`, {
+      method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(body),
+    });
+    assert.equal((await submit({})).status, 400);
+    assert.equal(requests.length, 0);
+    const response = await submit({
+      workflowArea: "admin", frequency: "weekly", timeSink: "Repeated handoffs.",
+      willingnessToPay: "maybe", name: "Local Test", email: "local@example.com",
+    });
+    assert.equal(response.status, 202);
+    assert.equal(requests.length, 1);
+    assert.equal(requests[0].url, endpoint);
+    assert.equal(requests[0].body.email, "local@example.com");
+  } finally {
+    await new Promise(resolve => local.close(resolve));
+  }
 });

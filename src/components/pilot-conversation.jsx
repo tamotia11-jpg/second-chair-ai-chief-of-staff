@@ -1,12 +1,6 @@
 import { useEffect, useRef, useState } from "react";
 
 import { createLeadRecord, submitLead, validateWaitlist } from "../../app.js";
-import { Button } from "@/components/ui/button";
-import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
-import { Input } from "@/components/ui/input";
-import { Label } from "@/components/ui/label";
-import { Textarea } from "@/components/ui/textarea";
-
 const initialValues = Object.freeze({
   workflowArea: "",
   frequency: "",
@@ -34,7 +28,12 @@ const steps = [
     field: "frequency",
     question: "How often does this work pull your team back in?",
     help: "Think about the recurring pattern rather than a one-off fire.",
-    choices: [["daily", "Every day"], ["weekly", "Every week"], ["monthly", "Every month"], ["quarterly", "Every quarter"]],
+    choices: [
+      ["daily", "Every day"],
+      ["weekly", "Every week"],
+      ["monthly", "Every month"],
+      ["quarterly", "Every quarter"],
+    ],
   },
   {
     field: "timeSink",
@@ -46,7 +45,11 @@ const steps = [
     field: "willingnessToPay",
     question: "Would you consider a focused paid pilot for this problem?",
     help: "This helps us understand whether the opportunity is worth discussing now.",
-    choices: [["yes", "Yes — it is costing us now"], ["maybe", "Maybe — show me the approach"], ["not-yet", "Not yet"]],
+    choices: [
+      ["yes", "Yes — it is costing us now"],
+      ["maybe", "Maybe — show me the approach"],
+      ["not-yet", "Not yet"],
+    ],
   },
   {
     field: "name",
@@ -62,25 +65,24 @@ const steps = [
   },
 ];
 
-function FieldError({ message }) {
-  return message ? <p className="field-error" role="alert">{message}</p> : null;
-}
-
 export function PilotConversation() {
   const [activeStep, setActiveStep] = useState(0);
   const [values, setValues] = useState(initialValues);
   const [error, setError] = useState("");
   const [status, setStatus] = useState("idle");
+  const started = useRef(false);
   const formRef = useRef(null);
   const step = steps[activeStep];
   const [referral, setReferral] = useState("");
   useEffect(() => {
-    setReferral(new URLSearchParams(globalThis.location?.search ?? "").get("ref") ?? "");
+    setReferral(
+      new URLSearchParams(globalThis.location?.search ?? "").get("ref") ?? "",
+    );
   }, []);
 
   useEffect(() => {
     const control = formRef.current?.querySelector("input, textarea, button");
-    if (activeStep > 0) control?.focus();
+    if (started.current) control?.focus();
   }, [activeStep]);
 
   function update(field, value) {
@@ -105,6 +107,9 @@ export function PilotConversation() {
 
   async function submit(event) {
     event.preventDefault();
+    if (status === "sending") return;
+    started.current = true;
+    if (activeStep < steps.length - 1) return next();
     const errors = validateWaitlist(values);
     if (Object.keys(errors).length > 0) {
       const firstInvalid = steps.findIndex(({ field }) => errors[field]);
@@ -126,40 +131,153 @@ export function PilotConversation() {
     }
   }
 
-  if (status === "sent") {
-    return <Card className="conversation-card conversation-card--success"><CardContent><h3>Thanks. We have enough for a useful first discussion.</h3><p>We’ll reply about the opportunity you described and whether a focused Second Chair pilot makes sense.</p><Button variant="outline" onClick={() => { setStatus("idle"); setActiveStep(0); }}>Send another note</Button></CardContent></Card>;
-  }
-
-  return <Card className="conversation-card">
-    <CardHeader className="conversation-header">
-      <div><CardTitle>Tell us where the work gets stuck.</CardTitle><p>Six short questions to understand the opportunity.</p></div>
-      <span className="question-count">Question {activeStep + 1} of {steps.length}</span>
-    </CardHeader>
-    <div className="conversation-progress" aria-hidden="true"><span className={`progress-step-${activeStep + 1}`} /></div>
-    <CardContent>
-      <form ref={formRef} onSubmit={submit} noValidate>
-        <input type="hidden" name="_subject" value="New Second Chair pilot conversation" />
-        <input type="hidden" name="referral" value={referral} />
-        <div className="conversation-step" key={step.field}>
-          <h3>{step.question}</h3>
-          <p className="step-help">{step.help}</p>
-
-          {step.choices ? <div className="choice-list" role="radiogroup" aria-label={step.question}>
-            {step.choices.map(([value, label]) => <Label className="choice-option" key={value} htmlFor={`${step.field}-${value}`}><input className="choice-radio" type="radio" id={`${step.field}-${value}`} name={step.field} value={value} checked={values[step.field] === value} onChange={() => update(step.field, value)} /><span>{label}</span></Label>)}
-          </div> : null}
-
-          {step.type === "textarea" ? <Textarea aria-invalid={Boolean(error)} maxLength={500} name="timeSink" onChange={(event) => update("timeSink", event.target.value)} placeholder="For example: our team keeps gathering the same context across three systems before anyone can reply…" rows={6} value={values.timeSink} /> : null}
-          {step.type === "text" ? <Input aria-invalid={Boolean(error)} autoComplete="name" maxLength={80} name="name" onChange={(event) => update("name", event.target.value)} placeholder="Your full name" value={values.name} /> : null}
-          {step.type === "email" ? <Input aria-invalid={Boolean(error)} autoComplete="email" maxLength={254} name="email" onChange={(event) => update("email", event.target.value)} placeholder="you@company.com" type="email" value={values.email} /> : null}
-
-          <FieldError message={error} />
-          <div className="conversation-actions">
-            {activeStep > 0 ? <Button onClick={back} type="button" variant="ghost">Back</Button> : <span />}
-            {activeStep < steps.length - 1 ? <Button className="primary-cta" onClick={next} type="button">Continue</Button> : <Button className="primary-cta" disabled={status === "sending"} type="submit">{status === "sending" ? "Sending" : "Start the conversation"}</Button>}
-          </div>
-          {activeStep === steps.length - 1 ? <p className="form-privacy">Used only to evaluate pilot fit and reply. <a href="/privacy">Website privacy notice</a>.</p> : null}
+  const busy = status === "sending";
+  const last = activeStep === steps.length - 1;
+  const fieldProps = {
+    id: "answer",
+    name: step.field,
+    value: values[step.field],
+    onChange: (event) => update(step.field, event.target.value),
+    "aria-describedby": error ? "hint error" : "hint",
+    "aria-invalid": !!error,
+    disabled: busy,
+  };
+  if (status === "sent")
+    return (
+      <div className="step-panel" role="status">
+        <h3>Thanks. We have enough for a useful first discussion.</h3>
+        <p>
+          We’ll reply about the opportunity you described and whether a focused
+          Second Chair pilot makes sense.
+        </p>
+        <button
+          className="button button--quiet"
+          onClick={() => {
+            setStatus("idle");
+            setActiveStep(0);
+          }}
+        >
+          Send another note
+        </button>
+      </div>
+    );
+  return (
+    <>
+      <div className="step-count" aria-live="polite">
+        <span>
+          Question {activeStep + 1} of {steps.length}
+        </span>
+      </div>
+      <div className={"progress step-" + (activeStep + 1)} aria-hidden="true">
+        <span />
+      </div>
+      <form
+        ref={formRef}
+        onSubmit={submit}
+        noValidate
+        aria-labelledby="question"
+      >
+        <div key={step.field} className="step-panel">
+          <h3 id="question">{step.question}</h3>
+          <p id="hint">{step.help}</p>
+          {step.choices ? (
+            <div
+              className="choices"
+              role="radiogroup"
+              aria-labelledby="question"
+              aria-describedby={fieldProps["aria-describedby"]}
+            >
+              {step.choices.map(([value, label]) => (
+                <label key={value}>
+                  <input
+                    type="radio"
+                    name={step.field}
+                    value={value}
+                    checked={values[step.field] === value}
+                    onChange={fieldProps.onChange}
+                  />
+                  {label}
+                </label>
+              ))}
+            </div>
+          ) : step.type === "textarea" ? (
+            <>
+              <label className="field" htmlFor="answer">
+                Your example
+              </label>
+              <textarea
+                {...fieldProps}
+                rows={5}
+                maxLength={500}
+                placeholder="Our team keeps gathering the same context before anyone can reply…"
+              />
+            </>
+          ) : (
+            <>
+              <label className="field" htmlFor="answer">
+                {last ? "Work email" : "Your name"}
+              </label>
+              <input
+                {...fieldProps}
+                type={step.type}
+                maxLength={last ? 254 : 80}
+                autoComplete={step.field}
+                placeholder={last ? "you@company.com" : "Your full name"}
+              />
+            </>
+          )}
+          {error && (
+            <p id="error" className="err" role="alert">
+              {error}
+              {status === "error" && (
+                <>
+                  {" "}
+                  Email{" "}
+                  <a href="mailto:support@chair02.com">
+                    support@chair02.com
+                  </a>{" "}
+                  directly.
+                </>
+              )}
+            </p>
+          )}
         </div>
+        <div className="actions">
+          {activeStep > 0 ? (
+            <button
+              type="button"
+              disabled={busy}
+              className="button button--quiet"
+              onClick={back}
+            >
+              Back
+            </button>
+          ) : (
+            <span />
+          )}
+          <button type="submit" disabled={busy} className="button">
+            {busy ? "Sending…" : last ? "Send" : "Continue"}
+            <svg
+              aria-hidden="true"
+              viewBox="0 0 18 18"
+              width="17"
+              height="17"
+              fill="none"
+              stroke="currentColor"
+              strokeWidth="1.7"
+              strokeLinecap="round"
+              strokeLinejoin="round"
+            >
+              <path d="M3 9h11M9 4l5 5-5 5" />
+            </svg>
+          </button>
+        </div>
+        {last && (
+          <p className="notice">
+            <a href="/privacy">Website privacy notice</a>
+          </p>
+        )}
       </form>
-    </CardContent>
-  </Card>;
+    </>
+  );
 }

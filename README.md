@@ -29,9 +29,9 @@ The Codex app Run button is wired through `.codex/environments/environment.toml`
 
 ## Public Surface
 
-- `index.html` is the active validation landing page.
-- `styles.css`, `site.js`, and `app.js` provide the page styling and browser behavior.
-- `privacy.html`, `thank-you.html`, and `404.html` provide supporting public routes.
+- Vite prerenders the six React routes from `src/App.jsx`. The server renders editorial and legal routes from `pages.mjs`.
+- Both use `navigation.mjs` and the assets in `public/`. The React enquiry form uses validation and submission helpers in `app.js`.
+- `thank-you.html` and `404.html` retain their standalone styles.
 - `server.mjs` serves an explicit static allowlist with production security headers and a health contract.
 - `sitemap.xml`, `llms.txt`, `robots.txt`, Open Graph metadata, and `og-second-chair.svg` support discovery and social previews.
 - `_headers` remains a defense-in-depth declaration for static hosts; Railway uses the headers emitted by `server.mjs`.

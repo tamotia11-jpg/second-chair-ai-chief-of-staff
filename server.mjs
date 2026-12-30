@@ -8,6 +8,11 @@ import { renderPublicPage } from "./pages.mjs";
 const root = path.dirname(fileURLToPath(import.meta.url));
 const distRoot = path.join(root, "dist");
 const routes = new Map([
+  ["/marketing.css", "public/marketing.css"],
+  ["/menu.js", "public/menu.js"],
+  ["/schibsted.woff2", "public/schibsted.woff2"],
+  ["/wordmark-dark.png", "public/wordmark-dark.png"],
+  ["/wordmark-light.png", "public/wordmark-light.png"],
   ["/", path.join("dist", "index.html")],
   ["/index.html", path.join("dist", "index.html")],
   ["/thank-you.html", "thank-you.html"],
@@ -37,6 +42,7 @@ const applicationMetadata = Object.freeze({
     title: "Managed AI Operations Services | Second Chair",
     description: "Second Chair designs and operates tailored AI workforces for growing businesses, connecting practical AI capabilities to the systems and work you already use.",
     label: "What we do",
+    serviceName: "Managed AI operations",
   },
   "/how-it-works": {
     title: "How Managed AI Operations Work | Second Chair",
@@ -207,6 +213,15 @@ function applicationStructuredData(pathname, metadata) {
           { "@type": "ListItem", position: 2, name: metadata.label, item: canonical },
         ],
       },
+      ...(metadata.serviceName ? [{
+        "@type": "Service",
+        "@id": `${canonical}#service`,
+        name: metadata.serviceName,
+        description: metadata.description,
+        url: canonical,
+        provider: { "@id": `${siteOrigin}/#organization` },
+        mainEntityOfPage: { "@id": canonical },
+      }] : []),
     ],
   };
 }

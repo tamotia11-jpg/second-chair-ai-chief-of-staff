@@ -55,6 +55,29 @@ test('canonical path redirects retain campaign attribution', () => withServer(as
   assert.equal(response.headers.get('location'), '/what-we-do?source=guide');
 }));
 
+test('the service page identifies its managed offering and provider in initial HTML', () => withServer(async origin => {
+  for (const route of ['/', '/what-we-do', '/how-it-works', '/ai-workforce', '/control', '/contact']) {
+    const html = await (await fetch(origin + route)).text();
+    const schema = JSON.parse(html.match(/<script type="application\/ld\+json">(.*?)<\/script>/s)[1]);
+    const services = schema['@graph'].filter(node => node['@type'] === 'Service');
+    if (route !== '/what-we-do') {
+      assert.equal(services.length, 0, route);
+      continue;
+    }
+    assert.equal(services.length, 1);
+    const [service] = services;
+    const page = schema['@graph'].find(node => node['@type'] === 'WebPage');
+    const organization = schema['@graph'].find(node => node['@type'] === 'Organization');
+    assert.equal(service.name, 'Managed AI operations');
+    assert.equal(service['@id'], `${page.url}#service`);
+    assert.equal(service.url, page.url);
+    assert.equal(service.description, page.description);
+    assert.deepEqual(service.provider, { '@id': organization['@id'] });
+    assert.deepEqual(service.mainEntityOfPage, { '@id': page['@id'] });
+    assert.match(html, /<h1[^>]*>Managed AI operations/);
+  }
+}));
+
 test('unknown content slugs remain genuine 404s', () => withServer(async origin => {
   for (const path of ['/workflows/__proto__', '/insights/constructor', '/insights/not-a-guide']) {
     assert.equal((await fetch(origin + path)).status, 404, path);
