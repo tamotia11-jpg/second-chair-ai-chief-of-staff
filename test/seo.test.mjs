@@ -42,6 +42,15 @@ test('apex redirects preserve paths and queries without trusting forwarded hosts
     assert.equal(result.status, 308);
     assert.equal(result.location, 'https://www.chair02.com/workflows/lead-research?source=pilot%20guide');
   }
+  const sitemap = await readFile(new URL('../sitemap.xml',import.meta.url), 'utf8');
+  const paths = [...sitemap.matchAll(/<loc>([^<]+)<\/loc>/g)].map(match => new URL(match[1]).pathname);
+  assert.equal(paths.length, 22);
+  for (const path of paths) {
+    const url = path + '?ref=one%20two&source=guide';
+    const result = await get(url, {host:'chair02.com'});
+    assert.equal(result.status, 308, path);
+    assert.equal(result.location, 'https://www.chair02.com' + url);
+  }
   const alias = await get('/about.html?source=guide', {host:'chair02.com'});
   assert.equal(alias.location, 'https://www.chair02.com/about?source=guide');
   const spoof = await get('/about', {'x-forwarded-host':'evil.example'});

@@ -21,18 +21,11 @@ function chooseSubmissionMode(form) {
   if (protocol === "file:") return "local";
   if (host === "localhost" || host === "127.0.0.1") return "api";
   if (host.endsWith(".netlify.app")) return "netlify";
-  return "formsubmit";
+  return "api";
 }
 
 function submissionOptions(form) {
   const mode = chooseSubmissionMode(form);
-  if (mode === "formsubmit") {
-    const endpoint = form.dataset.emailEndpoint ?? "https://formsubmit.co/ajax/5314e64e01876e4fc50536f4b2f70e33";
-    return Object.freeze({
-      endpoint,
-      format: "email",
-    });
-  }
   if (mode === "netlify") {
     return Object.freeze({
       endpoint: "/",

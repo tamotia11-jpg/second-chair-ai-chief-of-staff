@@ -259,18 +259,10 @@ function sendText(response, method, statusCode, body, cache, contentType = "text
 }
 
 function approvedRelayEndpoint(candidate) {
-  if (typeof candidate !== "string" || !candidate) return null;
-  try {
-    const endpoint = new URL(candidate);
-    const isApproved = endpoint.protocol === "https:"
-      && endpoint.hostname === "formsubmit.co"
-      && /^\/ajax\/[a-f0-9]{32}$/i.test(endpoint.pathname)
-      && !endpoint.search
-      && !endpoint.hash;
-    return isApproved ? endpoint.toString() : null;
-  } catch {
-    return null;
-  }
+  // A sender must never be able to choose the recipient or an alternate relay.
+  const recipient = "support@chair02.com";
+  const expected = `https://formsubmit.co/ajax/${recipient}`;
+  return candidate === expected ? expected : null;
 }
 
 async function submitWaitlist(request, response, { relayEndpoint, fetcher }) {
@@ -278,6 +270,9 @@ async function submitWaitlist(request, response, { relayEndpoint, fetcher }) {
     return sendJson(response, 503, { error: "Pilot conversations are temporarily unavailable." });
   }
 
+  if (!/^application\/json(?:\s*;|$)/i.test(request.headers["content-type"] ?? "")) {
+    return sendJson(response, 415, { error: "Please use the contact form." });
+  }
   let input;
   try {
     input = await readJsonBody(request);
@@ -295,8 +290,18 @@ async function submitWaitlist(request, response, { relayEndpoint, fetcher }) {
 
   try {
     const record = createLeadRecord(input, { referral: input.referral });
-    await submitLead(record, { endpoint: relayEndpoint, format: "email", fetcher });
-  } catch {
+    await submitLead(record, {
+      endpoint: relayEndpoint,
+      format: "email",
+      formUrl: `${siteOrigin}/contact`,
+      fetcher,
+    });
+  } catch (error) {
+    // No sender details, request body, upstream text, or endpoint in logs.
+    console.warn("Contact relay did not confirm receipt", {
+      status: error?.relayStatus ?? null,
+      timedOut: error?.name === "TimeoutError",
+    });
     return sendJson(response, 502, { error: "We could not start that conversation. Please try again." });
   }
 

@@ -297,11 +297,11 @@ test("pilot conversations use a same-origin route and fail closed without server
 
 test("contact API forwards valid enquiries only to the configured relay", async () => {
   const requests = [];
-  const endpoint = "https://formsubmit.co/ajax/" + "0".repeat(32);
+  const endpoint = "https://formsubmit.co/ajax/support@chair02.com";
   const local = createServer({
     formSubmitEndpoint: endpoint,
     fetcher: async (url, options) => {
-      requests.push({ url, body: JSON.parse(options.body) });
+      requests.push({ url, headers: options.headers, redirect: options.redirect, body: JSON.parse(options.body) });
       return Response.json({ success: true });
     },
   });
@@ -311,15 +311,56 @@ test("contact API forwards valid enquiries only to the configured relay", async 
       method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(body),
     });
     assert.equal((await submit({})).status, 400);
+    const unsupported = await fetch(`http://127.0.0.1:${local.address().port}/api/waitlist`, {
+      method: "POST", body: "{}",
+    });
+    assert.equal(unsupported.status, 415);
     assert.equal(requests.length, 0);
     const response = await submit({
       workflowArea: "admin", frequency: "weekly", timeSink: "Repeated handoffs.",
       willingnessToPay: "maybe", name: "Local Test", email: "local@example.com",
+      _cc: "other@example.com", _url: "https://example.com", _replyto: "other@example.com",
+      endpoint: "https://example.com",
     });
     assert.equal(response.status, 202);
     assert.equal(requests.length, 1);
     assert.equal(requests[0].url, endpoint);
     assert.equal(requests[0].body.email, "local@example.com");
+    assert.equal(requests[0].body._replyto, "local@example.com");
+    assert.equal(requests[0].body._cc, undefined);
+    assert.equal(requests[0].body._url, "https://www.chair02.com/contact");
+    assert.equal(requests[0].headers.Referer, "https://www.chair02.com/contact");
+    assert.equal(requests[0].redirect, "error");
+  } finally {
+    await new Promise(resolve => local.close(resolve));
+  }
+});
+
+test("delivery needs an explicit positive receipt from the email provider", async () => {
+  const deliver = response => submitLead({email:"local@example.com"}, {
+    format: "email", endpoint: "https://example.test/mock", fetcher: async () => response,
+  });
+  for (const response of [new Response("not a receipt"), Response.json({}), Response.json({success:"false"}),
+    Response.json({success:true}, {status:503}), Response.json({success:false})]) {
+    await assert.rejects(deliver(response), /did not confirm receipt/);
+  }
+  assert.equal((await deliver(Response.json({success:"true"}))).status, "emailed");
+  await assert.rejects(submitLead({}, {fetcher: async () => new Response("not JSON")}), /try again/);
+});
+
+test("a different recipient cannot be enabled by a deployment typo", async () => {
+  let calls = 0;
+  const local = createServer({
+    formSubmitEndpoint: "https://formsubmit.co/ajax/other@example.com",
+    fetcher: async () => { calls++; return Response.json({success:true}); },
+  });
+  await new Promise(resolve => local.listen(0, "127.0.0.1", resolve));
+  try {
+    const res = await fetch(`http://127.0.0.1:${local.address().port}/api/waitlist`, {
+      method:"POST", headers:{"Content-Type":"application/json"}, body:"{}",
+    });
+    assert.equal(res.status,503);
+    assert.equal(calls,0);
   } finally {
     await new Promise(resolve => local.close(resolve));
   }

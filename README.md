@@ -53,4 +53,4 @@ npm start
 
 Railway uses `railway.json`, runs the Node 22 static server, and verifies `/healthz` before completing a deployment.
 
-Pilot-conversation submissions stay on the same origin. Before enabling them in Railway, set the private `FORM_SUBMIT_ENDPOINT` service variable to the approved delivery endpoint; without it, the server safely returns `503` and does not accept or store a lead. Do not place that value in browser code, repository files, or client-visible deployment settings.
+Pilot-conversation submissions stay on the same origin. Before enabling them in Railway, set the private `FORM_SUBMIT_ENDPOINT` service variable to the FormSubmit AJAX endpoint for `support@chair02.com`. Other recipients are rejected. Without this configuration, the server safely returns `503` and does not accept or store a lead. Do not place that value in browser code, repository files, or client-visible deployment settings.

@@ -102,11 +102,12 @@ function encodeFormBody(record, formName) {
   }).toString();
 }
 
-function emailPayload(record) {
+function emailPayload(record, formUrl) {
   return Object.freeze({
     _subject: "New Second Chair pilot conversation",
     _template: "table",
     _replyto: record.email,
+    ...(formUrl ? { _url: formUrl } : {}),
     id: record.id,
     workflowArea: record.workflowArea,
     frequency: record.frequency,
@@ -133,23 +134,27 @@ export async function submitLead(record, options = {}) {
   const response = await fetcher(endpoint, {
     method: "POST",
     credentials: usesEmailService ? "omit" : "same-origin",
+    ...(usesEmailService ? { redirect: "error", signal: AbortSignal.timeout(25000) } : {}),
     headers: {
       "Content-Type": usesEncodedForm ? "application/x-www-form-urlencoded" : "application/json",
       ...(usesEmailService ? { Accept: "application/json" } : {}),
+      ...(usesEmailService && options.formUrl ? { Referer: options.formUrl } : {}),
     },
     body: usesEncodedForm
       ? encodeFormBody(record, formName)
-      : JSON.stringify(usesEmailService ? emailPayload(record) : record),
+      : JSON.stringify(usesEmailService ? emailPayload(record, options.formUrl) : record),
   });
   const result = await response.json().catch(() => ({}));
-  if (!response.ok) {
-    throw new Error(result.error || "We could not save that yet. Please try again.");
-  }
   if (usesEmailService) {
-    if (result.success === false || result.success === "false") {
-      throw new Error(result.message || "We could not send that yet. Please try again.");
+    if (!response.ok || ![true, "true"].includes(result?.success)) {
+      const error = new Error("The email service did not confirm receipt.");
+      error.relayStatus = response.status;
+      throw error;
     }
     return Object.freeze({ success: true, status: "emailed" });
+  }
+  if (!response.ok || (!usesEncodedForm && result?.success !== true)) {
+    throw new Error(result?.error || "We could not save that yet. Please try again.");
   }
   return Object.freeze(
     Object.keys(result).length > 0 ? result : { success: true, status: "created" },
