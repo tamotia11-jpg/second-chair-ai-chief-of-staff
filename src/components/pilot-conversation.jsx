@@ -65,12 +65,27 @@ const steps = [
   },
 ];
 
+function emailDraft(values) {
+  const answers = steps.map(({ field, question, choices }) => {
+    const label = choices?.find(([value]) => value === values[field])?.[1];
+    return [question, label ?? values[field]].join("\r\n");
+  });
+  const body = encodeURIComponent(answers.join("\r\n\r\n"));
+  return `mailto:support@chair02.com?subject=Second%20Chair%20enquiry&body=${body}`;
+}
+
 export function PilotConversation() {
   const [activeStep, setActiveStep] = useState(0);
   const [values, setValues] = useState(initialValues);
   const [error, setError] = useState("");
   const [status, setStatus] = useState("idle");
+  const [delayed, setDelayed] = useState(false);
   const started = useRef(false);
+  useEffect(() => {
+    if (status !== "sending") return;
+    const timer = setTimeout(() => setDelayed(true), 8_000);
+    return () => clearTimeout(timer);
+  }, [status]);
   const formRef = useRef(null);
   const step = steps[activeStep];
   const [referral, setReferral] = useState("");
@@ -86,6 +101,7 @@ export function PilotConversation() {
   }, [activeStep]);
 
   function update(field, value) {
+    if (status === "error") setStatus("idle");
     setValues((current) => ({ ...current, [field]: value }));
     setError("");
   }
@@ -101,6 +117,7 @@ export function PilotConversation() {
   }
 
   function back() {
+    setStatus("idle");
     setError("");
     setActiveStep((current) => Math.max(current - 1, 0));
   }
@@ -118,6 +135,7 @@ export function PilotConversation() {
       return;
     }
 
+    setDelayed(false);
     setStatus("sending");
     setError("");
     try {
@@ -125,9 +143,9 @@ export function PilotConversation() {
       await submitLead(record);
       setStatus("sent");
       setValues(initialValues);
-    } catch (submissionError) {
+    } catch {
       setStatus("error");
-      setError(submissionError.message);
+      setError("We couldn’t confirm delivery.");
     }
   }
 
@@ -226,17 +244,22 @@ export function PilotConversation() {
               />
             </>
           )}
+          {busy && delayed && (
+            <p role="status" className="notice">
+              Still waiting for confirmation. This can take up to two minutes.
+              Please leave this page open.
+            </p>
+          )}
           {error && (
             <p id="error" className="err" role="alert">
               {error}
               {status === "error" && (
                 <>
                   {" "}
-                  Email{" "}
-                  <a href="mailto:support@chair02.com">
-                    support@chair02.com
+                  <a href={emailDraft(values)}>
+                    Open your answers in an email to support@chair02.com
                   </a>{" "}
-                  directly.
+                  and send it from your email app.
                 </>
               )}
             </p>

@@ -134,7 +134,7 @@ export async function submitLead(record, options = {}) {
   const response = await fetcher(endpoint, {
     method: "POST",
     credentials: usesEmailService ? "omit" : "same-origin",
-    ...(usesEmailService ? { redirect: "error", signal: AbortSignal.timeout(25000) } : {}),
+    ...(usesEmailService ? { redirect: "error", signal: AbortSignal.timeout(120_000) } : {}),
     headers: {
       "Content-Type": usesEncodedForm ? "application/x-www-form-urlencoded" : "application/json",
       ...(usesEmailService ? { Accept: "application/json" } : {}),
